@@ -1,6 +1,7 @@
 from gpiozero import Button
 from RPLCD.i2c import CharLCD
 import random
+from time import sleep
 
 #Used to define the player
 class Player():
@@ -11,60 +12,114 @@ class Player():
 #Used to define enemies
 class Enemy():
     def __init__(self,name,type):
-        self.name = name
+        self.name = name.title()
         self.hp = bestiary[type]["hp"]
+
+    def take_damage(self,damage):
+        global enemies
+        self.hp -= damage
+        if self.hp <= 0:
+            enemies.pop("enemy" + self.name[-1])
+        return
+
 
 #Sets up extra functions to easily change the screen for how i'm using it
 class The_Screen():
     def __init__(self,screen):
         self.base_screen = screen
-        self.arrow_pos = 0
-        self.max_arrow_pos = 0
+        self.arrow_pos = 1
+        self.max_arrow_pos = 1
         self.text_set = ""
 
     def write_line(self,text,line):
         self.base_screen.cursor_pos = (line - 1, 1)
         self.base_screen.write_string(text)
 
-    def move_arrow(self,new_pos=none):
-        if new_pos == none:
+    def move_arrow(self,new_pos = None):
+        if new_pos == None:
             if self.arrow_pos == self.max_arrow_pos:
                 self.move_arrow(1)
             else:
                 self.move_arrow(self.arrow_pos + 1)
         else:
             self.arrow_pos = new_pos
-            for i in range 4:
-                lcd.
-                
+            for i in range(4):
+                self.base_screen.cursor_pos = (i, 0)
+                self.base_screen.write_string(" ")
+            self.base_screen.cursor_pos = (new_pos - 1, 0)
+            self.base_screen.write_string(">")                     
 
     def set_screen(self,screen_type):
         #contains all types of text sets that will be dislayed
         match screen_type:
+            case "attack_menu":
+                global enemies
+                lcd.clear()
+                sleep(1)
+                ordered_enemies = list(enemies.keys())
+                self.max_arrow_pos = len(enemies)
+                for i in range(len(enemies)):
+                    self.write_line(str(enemies[str(ordered_enemies[i])].name), i + 1)
+                self.move_arrow(1)
+
+                while not Select.is_pressed:
+                    Scroll.when_pressed = self.move_arrow
+                    sleep(0.1)
+                
+                damage = randint(3,8)
+
+                match self.arrow_pos:
+                    case 1:
+                        enemies[ordered_enemies[0]].take_damage(5)
+                    case 2:
+                        enemies[ordered_enemies[1]].take_damage(5)
+                    case 3:
+                        enemies[ordered_enemies[2]].take_damage(5)
+                return
             case "main_menu":
                 lcd.clear()
-                self.max_arrow_pos = 3
+                sleep(1)
+                self.max_arrow_pos = 4
                 self.write_line("Attack",1)
                 self.write_line("Defend",2)
                 self.write_line("Check stats",3)
                 self.write_line("Run",4)
+                self.move_arrow(1)
 
-
+                while not Select.is_pressed:
+                    Scroll.when_pressed = self.move_arrow
+                    sleep(0.1)
+                    
+                match self.arrow_pos:
+                    case 1:
+                        self.set_screen("attack_menu")
+                    case 2:
+                        self.set_screen()
+                    case 3:
+                        self.set_screen()
+                    case 4:
+                        lcd.clear()
+                        exit
+                return
 
 #Dictionary of all enemies' stats and moves
 bestiary = {
-    "goblin" : {"hp" : 50, "moves" : ["whack"]}
+    "goblin" : {"hp" : 7, "moves" : ["whack"]}
 }
+#IDK why I made scroll and select capitalized, but I'm too lazy to change it
 Scroll = Button(26) #Black
 Select = Button(21) #Red
-lcd = CharLCD('PCF8574', 0x27) #change this to match system
+lcd = CharLCD('PCF8574', 0x27) #change arguments to match system
 lcd_extra = The_Screen(lcd)
 lcd.clear()
+
+enemies = {}
 
 #The battle takes place inside a function so it will be to occur several times
 def battle():
     player = Player()
     enemies_remaining = random.randint(1,3)
+    global enemies
     enemies = {}
     for i in range(enemies_remaining):
         new_enemy = random.choice(list(bestiary))
@@ -76,6 +131,4 @@ def battle():
     lcd_extra.set_screen("main_menu")
     #while enemies_remaining != 0:
         
-
-
 battle()
