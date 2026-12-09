@@ -2,12 +2,14 @@ from gpiozero import Button
 from RPLCD.i2c import CharLCD
 import random
 from time import sleep
+import sys
 
 #Used to define the player
 class Player():
     def __init__(self):
         self.name = "Player"
         self.hp = 100
+        self.status = "none"
 
 #Used to define enemies
 class Enemy():
@@ -49,6 +51,16 @@ class The_Screen():
             self.base_screen.cursor_pos = (new_pos - 1, 0)
             self.base_screen.write_string(">")                     
 
+    def took_damage(self,target,damage):
+        lcd.clear()
+        sleep(1)
+        self.write_line(f"{target} took", 1)
+        self.write_line(f"{damage} damage", 2)
+
+        Select.wait_for_press()
+
+        return
+
     def set_screen(self,screen_type):
         #contains all types of text sets that will be dislayed
         match screen_type:
@@ -66,16 +78,20 @@ class The_Screen():
                     Scroll.when_pressed = self.move_arrow
                     sleep(0.1)
                 
-                damage = randint(3,8)
+                damage = random.randint(3,8)
 
                 match self.arrow_pos:
                     case 1:
-                        enemies[ordered_enemies[0]].take_damage(5)
+                        self.took_damage(str(enemies[ordered_enemies[0]].name),str(damage))
+                        enemies[ordered_enemies[0]].take_damage(damage)
                     case 2:
-                        enemies[ordered_enemies[1]].take_damage(5)
+                        self.took_damage(str(enemies[ordered_enemies[1]].name),str(damage))
+                        enemies[ordered_enemies[1]].take_damage(damage)
                     case 3:
-                        enemies[ordered_enemies[2]].take_damage(5)
+                        self.took_damage(str(enemies[ordered_enemies[2]].name),str(damage))
+                        enemies[ordered_enemies[2]].take_damage(damage)
                 return
+
             case "main_menu":
                 lcd.clear()
                 sleep(1)
@@ -94,17 +110,21 @@ class The_Screen():
                     case 1:
                         self.set_screen("attack_menu")
                     case 2:
-                        self.set_screen()
+                        lcd.clear()
+                        sys.exit(0)
+                        #self.set_screen()
                     case 3:
-                        self.set_screen()
+                        lcd.clear()
+                        sys.exit(0)
+                        #self.set_screen()
                     case 4:
                         lcd.clear()
-                        exit
+                        sys.exit(0)
                 return
 
 #Dictionary of all enemies' stats and moves
 bestiary = {
-    "goblin" : {"hp" : 7, "moves" : ["whack"]}
+    "goblin" : {"hp" : 5, "moves" : ["whack"]}
 }
 #IDK why I made scroll and select capitalized, but I'm too lazy to change it
 Scroll = Button(26) #Black
@@ -128,7 +148,17 @@ def battle():
     
     Select.wait_for_press()
 
-    lcd_extra.set_screen("main_menu")
-    #while enemies_remaining != 0:
-        
+    while len(enemies) > 0:
+        lcd_extra.set_screen("main_menu")
+
+    lcd.clear()
+
+    sleep(1)
+
+    lcd_extra.write_line("You won",1)
+
+    Select.wait_for_press()
+
+    lcd.clear()
+
 battle()
