@@ -8,14 +8,15 @@ import sys
 class Player():
     def __init__(self):
         self.name = "Player"
-        self.hp = 100
-        self.status = "none"
+        self.hp = 25
+        self.defending = False
 
 #Used to define enemies
 class Enemy():
     def __init__(self,name,type):
         self.name = name.title()
         self.hp = bestiary[type]["hp"]
+        self.attacks = bestiary[type]["moves"]
 
     def take_damage(self,damage):
         global enemies
@@ -61,7 +62,7 @@ class The_Screen():
 
         return
 
-    def set_screen(self,screen_type):
+    def set_screen(self,screen_type,p = None):
         #contains all types of text sets that will be dislayed
         match screen_type:
             case "attack_menu":
@@ -91,6 +92,23 @@ class The_Screen():
                         self.took_damage(str(enemies[ordered_enemies[2]].name),str(damage))
                         enemies[ordered_enemies[2]].take_damage(damage)
                 return
+
+            case "enemy_attack":
+                #global enemies
+                for i in enemies:
+                    lcd.clear()
+                    sleep(1)
+                    current_attack = random.choice(list(enemies[i].attacks))
+                    damage = random.randint(e_attacks[current_attack]["min_damage"],e_attacks[current_attack]["max_damage"])
+                    p.hp -= damage
+
+                    lcd_extra.write_line(f"{enemies[i].name} uses {current_attack}",1)
+                    lcd_extra.write_line(f"{p.name} loses {damage} hp", 2)
+
+                    Select.wait_for_press()
+
+                    if p.hp <= 0:
+                        break
 
             case "main_menu":
                 lcd.clear()
@@ -126,6 +144,12 @@ class The_Screen():
 bestiary = {
     "goblin" : {"hp" : 5, "moves" : ["whack"]}
 }
+
+#Dictionary of all enemy attacks and their possible damage
+e_attacks = {
+    "whack" : { "min_damage" : 2, "max_damage" : 6}
+}
+
 #IDK why I made scroll and select capitalized, but I'm too lazy to change it
 Scroll = Button(26) #Black
 Select = Button(21) #Red
@@ -135,7 +159,7 @@ lcd.clear()
 
 enemies = {}
 
-#The battle takes place inside a function so it will be to occur several times
+#The battle takes place inside a function so it will be to occur several times if needed
 def battle():
     player = Player()
     enemies_remaining = random.randint(1,3)
@@ -151,14 +175,28 @@ def battle():
     while len(enemies) > 0:
         lcd_extra.set_screen("main_menu")
 
-    lcd.clear()
+        if len(enemies) <= 0:
+            lcd.clear()
+            sleep(1)
 
-    sleep(1)
+            lcd_extra.write_line("You won",1)
 
-    lcd_extra.write_line("You won",1)
+            Select.wait_for_press()
 
-    Select.wait_for_press()
+            lcd.clear()
+            sys.exit(0)
 
-    lcd.clear()
+        lcd_extra.set_screen("enemy_attack",player)
+
+        if player.hp <= 0:
+            lcd.clear()
+            sleep(1)
+
+            lcd_extra.write_line("You lost",1)
+
+            Select.wait_for_press()
+
+            lcd.clear()
+            sys.exit(0)
 
 battle()
