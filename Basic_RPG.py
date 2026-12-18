@@ -1,3 +1,4 @@
+#All required imports for program to function
 from gpiozero import Button
 from RPLCD.i2c import CharLCD
 import random
@@ -9,7 +10,7 @@ class Player():
     def __init__(self):
         self.name = "Player"
         self.hp = 25
-        self.defending = False
+        #self.defending = False - Unused Code
 
 #Used to define enemies
 class Enemy():
@@ -159,7 +160,7 @@ lcd.clear()
 
 enemies = {}
 
-#The battle takes place inside a function so it will be to occur several times if needed
+#The battle takes place inside a function so it will be to occur several times if needed in the future
 def battle():
     player = Player()
     enemies_remaining = random.randint(1,3)
